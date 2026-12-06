@@ -7,34 +7,33 @@ use std::{
 
 fn main() -> Result<(), Box<dyn Error>> {
     let file = File::open("input")?;
-    let mode = env::args().nth(1).unwrap_or_else(|| "1".to_string());
+    let per_line = env::args().nth(1).as_deref().unwrap_or("1") == "1";
 
     let mut count = 0;
-    let mut big_line = String::from("");
+    let mut combined = String::new();
 
     for line in BufReader::new(file).lines() {
         let line = line?;
-        if mode == "1" {
+        if per_line {
             count += count_minimum_instructions(&line);
         } else {
-            big_line += &line;
+            combined.push_str(&line);
         }
     }
 
-    if mode != "1" {
-        count = count_minimum_instructions(&big_line);
+    if !per_line {
+        count = count_minimum_instructions(&combined);
     }
 
     println!("Minimum number of instructions: {count}");
-
     Ok(())
 }
 
 fn count_minimum_instructions(input: &str) -> usize {
     let chars: Vec<char> = input.chars().collect();
 
-    for length in 1..=chars.len() {
-        let mut slots = vec![None; length];
+    for period_length in 1..=chars.len() {
+        let mut slots = vec![None; period_length];
         let mut matches = true;
 
         for (i, &ch) in chars.iter().enumerate() {
@@ -42,7 +41,7 @@ fn count_minimum_instructions(input: &str) -> usize {
                 continue;
             }
 
-            let slot = &mut slots[i % length];
+            let slot = &mut slots[i % period_length];
             match slot {
                 Some(previous) if *previous != ch => {
                     matches = false;
@@ -54,11 +53,11 @@ fn count_minimum_instructions(input: &str) -> usize {
         }
 
         if matches {
-            return length;
+            return period_length;
         }
     }
 
-    0
+    0 // the input was empty
 }
 
 #[cfg(test)]
@@ -66,6 +65,30 @@ mod tests {
     use super::*;
 
     // w in test name stands for wildcard
+
+    #[test]
+    fn test_count_minimum_instr_empty() {
+        assert_eq!(
+            count_minimum_instructions(""),
+            0
+        );
+    }
+
+    #[test]
+    fn test_count_minimum_instr_r() {
+        assert_eq!(
+            count_minimum_instructions("r"),
+            1
+        );
+    }
+
+    #[test]
+    fn test_count_minimum_instr_w() {
+        assert_eq!(
+            count_minimum_instructions("?"),
+            1
+        );
+    }
 
     #[test]
     fn test_count_minimum_instr_rgbrgbrgbr() {
